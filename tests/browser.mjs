@@ -121,6 +121,12 @@ try{
   await profile(m,'touchPan',true)
   await m.tap('[data-act=home]')
   await m.waitForTimeout(500)
+  await m.evaluate(()=>{
+    for(const ev of ['click','pointerdown','pointermove','pointerup','pointercancel','lostpointercapture']){
+      document.addEventListener(ev,e=>console.log(ev,e.target.id,e.target.dataset.act,e.pointerId,e.clientX,e.clientY),true)
+    }
+  })
+  m.on('console',msg=>{if(/pointer|click/.test(msg.text()))console.log(msg.text())})
   const cdp=await m.context().newCDPSession(m)
   const touch=async(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x,y,id}))})
   await touch('touchStart',[[430,185]])
@@ -128,14 +134,11 @@ try{
   await touch('touchEnd',[])
   await m.locator('#position').waitFor()
   assert.ok(await m.isHidden('#panel'))
+  await m.waitForTimeout(180)
   await m.tap('[data-act=home]')
   await m.waitForTimeout(500)
-  await m.evaluate(()=>{
-    for(const ev of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture']){
-      document.addEventListener(ev,e=>console.log(ev,e.target.id,e.pointerId,e.clientX,e.clientY),true)
-    }
-  })
-  m.on('console',msg=>{if(msg.text().includes('pointer'))console.log(msg.text())})
+  console.log('afterHome',await m.textContent('#position'))
+  assert.ok(await m.isHidden('#position'),'tap the focus button after drag')
   await touch('touchStart',[[372,195],[472,195]])
   await touch('touchMove',[[322,195],[522,195]])
   await touch('touchEnd',[])

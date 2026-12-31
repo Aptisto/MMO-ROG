@@ -38,3 +38,26 @@ test('deterministic terrain has diverse biomes and no water under city lots',()=
   }
   for(const name of ['plain','forest','snow','desert','mountain','water']) assert.ok(types.has(name))
 })
+
+test('pinch neither taps nor drags the point below its midpoint; later taps work',async()=>{
+  const {gestures}=await import('../src/engine/input.ts')
+  const el={style:{},setPointerCapture(){},addEventListener(){}}
+  const camera=new Camera()
+  camera.resize(844,390)
+  const z=camera.z
+  const taps=[]
+  gestures(el,camera,p=>taps.push(p),()=>{},()=>{})
+  const emit=(type,id,x)=>el['onpointer'+type]({pointerId:id,clientX:x,clientY:195,button:0})
+  emit('down',1,372)
+  emit('down',2,472)
+  emit('move',1,322)
+  emit('move',2,522)
+  emit('up',2,522)
+  emit('up',1,322)
+  assert.equal(taps.length,0)
+  assert.ok(Math.abs(camera.z-2*z)<1e-6)
+  assert.ok(Math.hypot(camera.center.x,camera.center.y)<1e-6)
+  emit('down',3,300)
+  emit('up',3,300)
+  assert.equal(taps.length,1)
+})

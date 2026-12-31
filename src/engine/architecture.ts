@@ -1,6 +1,6 @@
 import type { Kind } from '../sim/model.ts'
 import { plant } from './nature.ts'
-import { type Brush, poly, rect, line, oval, shadow, diamond, at, random, surface, wash } from './paint.ts'
+import { type Brush, type Surface, poly, rect, line, oval, shadow, diamond, at, random, surface, wash } from './paint.ts'
 
 const timber='#5c392a', amber='#db9149', cream='#f7e2b0'
 const stone=['#f1deb2','#ac9479','#907964']
@@ -434,6 +434,6 @@ export function sails(c:Brush) {
   oval(c,timber,0,0,4,4)
   oval(c,amber,-1,-1,2,2)
 }
-export function drawStructure(c:Brush,image:HTMLCanvasElement,large:boolean,x:number,y:number,z=1) {
+export function drawStructure(c:Brush,image:Surface,large:boolean,x:number,y:number,z=1) {
   at(c,x,y,z,()=>c.drawImage(image,-image.width/4,-image.height/2+(large?94:51),image.width/2,image.height/2))
 }

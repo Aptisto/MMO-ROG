@@ -3,7 +3,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 
 async function bundle() {
-  const script=await build({entryPoints:['src/main.ts'],bundle:true,minify:true,write:false,target:'es2022',charset:'utf8'})
+  const worker=await build({entryPoints:['src/engine/preload.ts'],bundle:true,minify:true,write:false,target:'es2022'})
+  const script=await build({define:{__LANDSCAPE__:JSON.stringify(worker.outputFiles[0].text)},entryPoints:['src/main.ts'],bundle:true,minify:true,write:false,target:'es2022',charset:'utf8'})
   const css=await readFile('src/ui/style.css','utf8')
   return `<!doctype html>
 <html lang="ru"><head>

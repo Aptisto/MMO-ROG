@@ -1,6 +1,11 @@
-export type Brush = CanvasRenderingContext2D
+export type Brush = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
+export type Surface = Brush['canvas']
 export type Ink = string | CanvasGradient
-export function surface(w:number,h:number) {
+export function surface(w:number,h:number):Brush {
+  if(typeof document==='undefined')return new OffscreenCanvas(w,h).getContext('2d')!
+  return htmlSurface(w,h)
+}
+export function htmlSurface(w:number,h:number) {
   const c=document.createElement('canvas')
   c.width=w
   c.height=h

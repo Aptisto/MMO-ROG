@@ -5,7 +5,7 @@ import { t } from '../text/index.ts'
 import { query, terrain, river, type Site } from '../world.ts'
 import { Camera, project, dx, dy } from './camera.ts'
 import { drawStructure, structure, flag, sails, type Sprite } from './architecture.ts'
-import { type Brush, line, oval, rect, at, surface, diamond } from './paint.ts'
+import { type Brush, type Surface, htmlSurface, line, oval, rect, at, surface, diamond } from './paint.ts'
 import { TerrainCache } from './terrain.ts'
 import { plant } from './nature.ts'
 
@@ -13,7 +13,7 @@ export type Plan = Point & {kind:Placeable,id?:number}
 type Target = {kind:'building',value:Building}|{kind:'site',value:Site}
 type Pick = {p:Point,w:number,up:number,down:number,target:Target}
 
-const buildings=new Map<string,HTMLCanvasElement>()
+const buildings=new Map<string,Surface>()
 function sprite(kind:Sprite,level=1) {
   const key=kind+Math.min(3,level)
   if(!buildings.has(key)) buildings.set(key,structure(kind,level))
@@ -22,7 +22,7 @@ function sprite(kind:Sprite,level=1) {
 const thumbnails=new Map<string,string>()
 export function picture(kind:Sprite) {
   if(!thumbnails.has(kind)) {
-    const c=surface(180,160)
+    const c=htmlSurface(180,160)
     drawStructure(c,sprite(kind),kind==='castle',90,110,kind==='castle'?.5:1.04)
     thumbnails.set(kind,c.canvas.toDataURL())
   }

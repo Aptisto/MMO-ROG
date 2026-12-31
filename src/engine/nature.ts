@@ -1,4 +1,4 @@
-import { type Brush, poly, rect, line, oval, shadow, surface, random } from './paint.ts'
+import { type Brush, type Surface, poly, rect, line, oval, shadow, surface, random } from './paint.ts'
 
 function fir(c:Brush,n:number,snow:boolean){
   const r=random(311+n*517)
@@ -58,7 +58,7 @@ function rock(c:Brush,n:number,snow:boolean) {
   }
 }
 export type Flora='fir'|'oak'|'frost'|'crag'|'ice'
-const stamps=new Map<string,HTMLCanvasElement>()
+const stamps=new Map<string,Surface>()
 export function plant(c:Brush,type:Flora,x:number,y:number,z:number,n:number){
   const key=type+n
   let stamp=stamps.get(key)

@@ -149,7 +149,7 @@ function grove(c:Brush,x0:number,y0:number,size:number,lod:number) {
 }
 
 // Projected square chunks have one common raster budget at all three zoom bands.
-function generate(i:number,j:number,lod:number) {
+export function generate(i:number,j:number,lod:number) {
   const scale=2**lod,size=px*scale,x=i*size,y=j*size
   const c=surface(px,px)
   const base=surface(px/2+2,px/2+2)
@@ -169,8 +169,54 @@ function generate(i:number,j:number,lod:number) {
   grove(c,x,y,size,lod)
   return c.canvas
 }
+declare const __LANDSCAPE__:string
+type Tile={key:string,params:[number,number,number],distance:number}
+type Raster=HTMLCanvasElement|OffscreenCanvas|ImageBitmap
+const key=(x:number,y:number,lod:number)=>lod+':'+x+','+y
+
 export class TerrainCache {
-  tiles=new Map<string,HTMLCanvasElement>()
+  tiles=new Map<string,Raster>()
+  pending:Tile[]=[]
+  worker?:Worker
+  active?:Tile
+  limit=84
+  lastRegion=''
+  constructor() {
+    if(typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined')return
+    const url=URL.createObjectURL(new Blob([__LANDSCAPE__],{type:'text/javascript'}))
+    try {
+      this.worker=new Worker(url)
+      this.worker.onmessage=({data}:MessageEvent<ImageBitmap>)=>{
+        const tile=this.active!
+        if(this.tiles.has(tile.key))data.close()
+        else this.insert(tile.key,data)
+        this.active=undefined
+        this.next()
+      }
+      this.worker.onerror=()=>{this.worker?.terminate();this.worker=undefined}
+    } catch { /* A restrictive host may forbid blob workers. Visible tiles still render. */ }
+    finally {URL.revokeObjectURL(url)}
+  }
+  next(){
+    if(!this.worker || this.active)return
+    while(this.pending.length){
+      const job=this.pending.shift()!
+      if(this.tiles.has(job.key))continue
+      this.active=job
+      this.worker.postMessage(job.params)
+      break
+    }
+  }
+  insert(k:string,image:Raster) {
+    this.tiles.delete(k)
+    this.tiles.set(k,image)
+    while(this.tiles.size>this.limit){
+      const oldest=this.tiles.keys().next().value!
+      const tile=this.tiles.get(oldest)!
+      if('close' in tile)tile.close()
+      this.tiles.delete(oldest)
+    }
+  }
   draw(c:Brush,cam:Camera) {
     const {z,center,width,height}=cam
     const lod=z<.33?2:z<.7?1:0
@@ -178,16 +224,34 @@ export class TerrainCache {
     const left=center.x-width/(2*z),top=center.y-height/(2*z)
     const xmax=Math.floor((left+width/z)/size), ymax=Math.floor((top+height/z)/size)
     const xmin=Math.floor(left/size), ymin=Math.floor(top/size)
-    const limit=Math.max(60,(xmax-xmin+1)*(ymax-ymin+1)+12)
+    const visible=(xmax-xmin+1)*(ymax-ymin+1)
+    this.limit=Math.max(84,visible+16)
     for(let j=ymin;j<=ymax;j++)for(let i=xmin;i<=xmax;i++){
-      const k=lod+':'+i+','+j
-      let image=this.tiles.get(k)
-      if(!image) image=generate(i,j,lod)
-      else this.tiles.delete(k)
-      this.tiles.set(k,image)
-      if(this.tiles.size>limit) this.tiles.delete(this.tiles.keys().next().value!)
+      const k=key(i,j,lod)
+      const image=this.tiles.get(k)??generate(i,j,lod)
+      this.insert(k,image)
       const x=Math.round((i*size-left)*z),y=Math.round((j*size-top)*z)
       c.drawImage(image,x,y,Math.round(((i+1)*size-left)*z)-x,Math.round(((j+1)*size-top)*z)-y)
     }
+    const region=[xmin,xmax,ymin,ymax,lod].join(',')
+    if(!this.worker||this.lastRegion===region)return
+    this.lastRegion=region
+    const jobs:Tile[]=[]
+    for(let j=ymin-1;j<=ymax+1;j++)for(let i=xmin-1;i<=xmax+1;i++) {
+      const k=key(i,j,lod)
+      if(!this.tiles.has(k))jobs.push({key:k,params:[i,j,lod],
+        distance:Math.hypot((i+.5)*size-center.x,(j+.5)*size-center.y)})
+    }
+    jobs.sort((a,b)=>a.distance-b.distance)
+    // Warm both zoom crossings around the home city while the camera is at rest.
+    if(Math.hypot(center.x,center.y)<128)for(const level of [1,2,0]) {
+      if(level===lod)continue
+      for(let j=-2;j<2;j++)for(let i=-3;i<3;i++){
+        const k=key(i,j,level)
+        if(!this.tiles.has(k))jobs.push({key:k,params:[i,j,level],distance:Infinity})
+      }
+    }
+    this.pending=jobs.slice(0,this.limit-visible-1)
+    this.next()
   }
 }

@@ -14,6 +14,7 @@ await once(server,'listening')
 const url='http://127.0.0.1:'+server.address().port+'/MMO-ROG/'
 const browser=await chromium.launch()
 const errors=[]
+const traced=new WeakMap()
 const observations={browser:browser.version(),errors}
 const paint=p=>p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(performance.now())))))
 async function profile(p,key,pan=false,frames=140) {
@@ -28,6 +29,8 @@ async function profile(p,key,pan=false,frames=140) {
       heapMiB:Math.round(performance.memory.usedJSHeapSize/1048576)}
   },frames)
   if(pan)await p.keyboard.up('d')
+  const stats=await traced.get(p).send('Runtime.getHeapUsage')
+  result.heapMiB=+(stats.usedSize/1048576).toFixed(2)
   observations[key]=result
   console.log(key,JSON.stringify(result))
   assert.ok(result.fps>5,'severe performance regression')
@@ -40,6 +43,7 @@ const shot=async(page,name)=>page.screenshot({path:'artifacts/'+name+'.jpg',qual
 async function start(width,height,mobile=false){
   const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1})
   const p=await context.newPage()
+  traced.set(p,await context.newCDPSession(p))
   p.setDefaultTimeout(5000)
   p.on('pageerror',e=>{errors.push(e.message);console.error(e)})
   p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
@@ -57,6 +61,7 @@ async function state(p){
 try{
   const p=await start(1440,900)
   await shot(p,'city')
+  assert.equal(p.workers().length,1,'background terrain preloader')
   await profile(p,'stationary')
   const before=await p.evaluate(()=>performance.now())
   await p.click('#build')

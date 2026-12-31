@@ -45,7 +45,7 @@ jobs:
           name: medieval-mmo
           path: dist/index.html
   review:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/dev/foundation'
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/dev/foundation'
     needs: verify
     permissions:
       contents: write
@@ -66,6 +66,7 @@ jobs:
           name: observations
           path: observations
       - uses: actions/download-artifact@v7
+        if: needs.verify.result == 'success'
         with:
           name: medieval-mmo
           path: observations/build

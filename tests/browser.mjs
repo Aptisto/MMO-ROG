@@ -130,10 +130,18 @@ try{
   assert.ok(await m.isHidden('#panel'))
   await m.tap('[data-act=home]')
   await m.waitForTimeout(500)
+  await m.evaluate(()=>{
+    for(const ev of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture']){
+      document.addEventListener(ev,e=>console.log(ev,e.target.id,e.pointerId,e.clientX,e.clientY),true)
+    }
+  })
+  m.on('console',msg=>{if(msg.text().includes('pointer'))console.log(msg.text())})
   await touch('touchStart',[[372,195],[472,195]])
   await touch('touchMove',[[322,195],[522,195]])
   await touch('touchEnd',[])
   await m.waitForTimeout(200)
+  await shot(m,'pinch')
+  console.log('pinch',await m.locator('#field').getAttribute('aria-label'))
   await m.touchscreen.tap(132,134)
   assert.match(await m.textContent('.panelHead h2'),/Ферма/,'the pinch doubled the offset from the castle')
   await m.tap('[data-act=close]')

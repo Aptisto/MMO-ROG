@@ -94,7 +94,7 @@ export class View {
   camera=new Camera()
   terrain=new TerrainCache()
   back:Brush
-  front:Brush
+  front:CanvasRenderingContext2D
   mini:CanvasRenderingContext2D
   map=chart(localSpan)
   atlas?:Surface
@@ -157,6 +157,7 @@ export class View {
     if(this.last!==key){
       this.terrain.draw(this.back,cam)
       this.drawMap()
+      this.front.canvas.setAttribute('aria-label',t.playing+' · '+Math.round(z*100)+'%')
       this.last=key
     }
     c.clearRect(0,0,width,height)

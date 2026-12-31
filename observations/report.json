@@ -1,1 +1,39 @@
-{"browser":"145.0.7632.6","errors":[]}
+{
+  "browser": "145.0.7632.6",
+  "errors": [],
+  "start1440": 572,
+  "stationary": {
+    "frames": 140,
+    "duration": 2333,
+    "fps": 60,
+    "p95": 16.7,
+    "worst": 16.8,
+    "heapMiB": 10
+  },
+  "catalogMs": 96,
+  "worldPan": {
+    "frames": 140,
+    "duration": 2400,
+    "fps": 58.3,
+    "p95": 16.7,
+    "worst": 49.9,
+    "heapMiB": 10
+  },
+  "cityPan": {
+    "frames": 140,
+    "duration": 2517,
+    "fps": 55.6,
+    "p95": 16.8,
+    "worst": 83.4,
+    "heapMiB": 10
+  },
+  "start844": 337,
+  "touchPan": {
+    "frames": 140,
+    "duration": 2367,
+    "fps": 59.2,
+    "p95": 16.8,
+    "worst": 33.4,
+    "heapMiB": 10
+  }
+}

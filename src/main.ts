@@ -1,7 +1,7 @@
 import type { Action, Placeable, Point, Kind } from './sim/model.ts'
 import { advance, execute, fresh, placement, requirement } from './sim/game.ts'
 import { capacity, rates, resources, rules } from './sim/balance.ts'
-import { loadGame, saveGame, slots } from './storage.ts'
+import { loadGame, saveGame, slots, encode, decode } from './storage.ts'
 import { t } from './text/index.ts'
 import { project, unproject, clamp } from './engine/camera.ts'
 import { View, visibleBuildings } from './engine/view.ts'
@@ -17,7 +17,7 @@ const cam=view.camera
 let game=fresh(), generation=0, writable=true, stale=false, active:Panel|undefined, site:Site|undefined
 let timer=0, lastSave=performance.now(), lastTick=Math.floor(lastSave), lastUI=-500
 let pausedAt=0, lastFrame=0, flight:{from:Point,to:Point,begin:number,z:number,zoom:number}|undefined
-let plannedSpot:Point|undefined
+let plannedSpot:Point|undefined, backup:string|undefined
 const keys=new Set<string>()
 function notify(message:string) {
   const box=get('toast')
@@ -32,7 +32,7 @@ function warn(error:unknown) {
   stale=cause==='stale'
   const warning=get('warning')
   warning.hidden=false
-  warning.innerHTML=stale?t.stale+btn('reload',t.reload,'next','square'):cause==='damaged'?t.damaged:t.noSave
+  warning.innerHTML=cause==='future'?t.moreRecent:stale?t.stale+btn('reload',t.reload,'next','square'):cause==='damaged'?t.damaged:t.noSave
 }
 function persist(){
   if(!writable)return
@@ -44,6 +44,7 @@ function persist(){
 function open(name?:Panel) {
   const same=name===active, old=get('body')?.scrollTop??0
   active=name
+  backup=undefined
   if(!same)get('toast').hidden=true
   if(name!=='detail')view.selected=undefined
   if(!name){
@@ -86,7 +87,7 @@ function tick(){
   if(n!==game.city.queue.length) {
     const event=game.events.at(-1)!
     notify(t.ready+' · '+t.buildings[event.kind])
-    if(active && active!=='city')open(active)
+    if(active && active!=='city' && active!=='settings')open(active)
     persist()
   }
   if(writable&&now-lastSave>=12000) persist()
@@ -131,7 +132,7 @@ function detail(id:number){
 }
 function updatePlan(){
   const p=view.plan!
-  const err=placement(game.city,p.x,p.y,p.id)??(!p.id&&requirement(game.city,p.kind,1)||undefined)
+  const err=placement(game.city,p.x,p.y,p.id)??(p.id?undefined:requirement(game.city,p.kind,1))
   get('planTitle').textContent=t.buildings[p.kind]+' · '+p.x+', '+p.y
   get('reason').textContent=err?t.failure[err]:t.placement
   get('reason').classList.toggle('low',!!err)
@@ -198,6 +199,49 @@ function goal(kind:Kind) {
   if(b)detail(b.id)
   else if(kind!=='castle')plan(kind)
 }
+function exportGame() {
+  tick()
+  const file=new Blob([encode(game,Date.now())],{type:'application/json'})
+  const link=document.createElement('a')
+  link.download='medieval-'+new Date().toISOString().slice(0,10)+'.json'
+  link.href=URL.createObjectURL(file)
+  link.click()
+  window.setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+}
+document.addEventListener('change',async e=>{
+  const input=e.target
+  if(!(input instanceof HTMLInputElement)||input.id!=='upload')return
+  const file=input.files?.[0]
+  if(!file)return
+  input.value=''
+  if(file.size>131072)return notify(t.badFile)
+  try {
+    const raw=await file.text()
+    if(!input.isConnected)return
+    const imported=decode(raw,Date.now()).game.city
+    backup=raw
+    get('body').innerHTML=`<h3>${t.confirmLoad}</h3>
+      <p class="line"><b id="newName"></b>${t.castleLevel(imported.buildings[0].level)}</p>
+      <p>${t.importInfo}</p>
+      <button class="wide" data-act="restore-no">${t.cancel}</button>
+      <button class="wide primary" data-act="restore-yes">${t.restore}</button>`
+    get('newName').textContent=imported.name
+    get('body').scrollTop=0
+  } catch { notify(t.badFile) }
+})
+function restore(){
+  if(!backup||!writable)return
+  const now=Date.now()
+  const next=decode(backup,now).game
+  try { generation=saveGame(localStorage,next,now,generation) }
+  catch(e) {warn(e);return}
+  game=next
+  lastTick=Math.floor(performance.now())
+  lastSave=lastTick
+  home()
+  refresh()
+  notify(t.recovered)
+}
 document.addEventListener('click',e=>{
   const button=(e.target as Element).closest<HTMLButtonElement>('button[data-act]')
   if(!button)return
@@ -233,6 +277,10 @@ document.addEventListener('click',e=>{
       open('settings')
       break
     case 'save':tick();persist();if(writable)notify(t.saved);break
+    case 'export':exportGame();break
+    case 'import':if(writable)get<HTMLInputElement>('upload').click();else notify(t.noSave);break
+    case 'restore-no':open('settings');break
+    case 'restore-yes':restore();break
     case 'screen':
       void (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
         .then(()=>open('settings')).catch(()=>notify(t.fullBlocked))
@@ -298,7 +346,7 @@ function resume(){
     lastTick=Math.floor(performance.now())
     if(!stale)advance(game,clamp(Date.now()-pausedAt,0,rules.offlineMs))
     pausedAt=0
-    if(active && active!=='city')open(active)
+    if(active && active!=='city' && active!=='settings')open(active)
     refresh()
     persist()
   }

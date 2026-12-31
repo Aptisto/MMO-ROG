@@ -14,7 +14,7 @@ function goods(b:Stock,limit:number) {
 }
 const kindOK=(b:Building)=>b.kind==='castle'||catalog.includes(b.kind)
 export function validate(g:Game) {
-  ensure(g.version===2 && int(g.elapsed,0,1e14) && int(g.seed,0,0xffffffff) && int(g.revision,0,1e12))
+  ensure(g.version===2 && int(g.elapsed,0,1e14) && g.seed===rules.seed && int(g.revision,0,1e12))
   const c=g.city
   ensure(validName(c.name) && Array.isArray(c.buildings) && Array.isArray(c.queue))
   ensure(c.buildings.length<=1+rules.limit*catalog.length && c.queue.length<=rules.queue)
@@ -72,6 +72,7 @@ export function decode(raw:string, now:number):Snapshot {
   ensure(raw.length<=131072 && int(now))
   const data=JSON.parse(raw)
   let game:Game, savedAt:number, generation:number
+  if(Number.isSafeInteger(data.version)&&data.version>2)throw Error('future')
   if(data.version===1) {
     game=fresh()
     Object.assign(game.city,{name:data.name,stock:data.stock,buildings:data.buildings})
@@ -80,6 +81,7 @@ export function decode(raw:string, now:number):Snapshot {
   } else {
     ensure(typeof data.payload==='string' && data.check===checksum(data.payload))
     const record=JSON.parse(data.payload)
+    if(record.game?.version>2)throw Error('future')
     game=record.game
     savedAt=record.savedAt
     generation=record.generation
@@ -97,7 +99,10 @@ function records(db:DB, now:number) {
     const raw=db.getItem(slot)
     if (raw===null) continue
     try { valid.push({...decode(raw,now),slot}) }
-    catch { damaged++ }
+    catch(error) {
+      if(error instanceof Error&&error.message==='future')throw error
+      damaged++
+    }
   }
   valid.sort((a,b)=>b.generation-a.generation)
   if (damaged && !valid.length) throw Error('damaged')

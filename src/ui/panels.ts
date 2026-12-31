@@ -119,7 +119,10 @@ export function panelHTML(panel:Panel,g:Game,view:View,site?:Site) {
       body=`<h3>${t.view}</h3>${setting('names',t.showNames,view.names)}${setting('motion',t.reduced,view.reduced)}
       ${document.fullscreenEnabled?`<button class="wide" data-act="screen">${icon('expand')}${document.fullscreenElement?t.exitFullscreen:t.fullscreen}</button>`:''}
       <h3>${t.controls}</h3><p>${t.help}</p><p class="keys">${t.keys}</p>
-      <h3>${t.solo}</h3><p>${t.local}</p><button class="wide" data-act="save">${t.saveNow}</button><small class="version">${t.caption}</small>`
+      <h3>${t.solo}</h3><p>${t.local}</p><button class="wide" data-act="save">${t.saveNow}</button><button class="wide" data-act="export">${t.backup}</button>
+      <button class="wide" data-act="import">${t.load}</button>
+      <input id="upload" type="file" accept=".json,application/json" hidden>
+      <small class="version">${t.caption}</small>`
   }
   return `<div class="panelHead"><h2>${heading}</h2>${btn('close',t.close,'close','square')}</div><div id="body">${body}</div>`
 }

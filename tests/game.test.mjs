@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { fullCity } from './fixtures.mjs'
 import assert from 'node:assert/strict'
 import { fresh, execute, advance, placement, quote } from '../src/sim/game.ts'
 import { rates, capacity, resources, rules } from '../src/sim/balance.ts'
@@ -143,17 +144,7 @@ test('all configured castle levels can be reached with ordinary production and s
   assert.equal(send(s,{type:'upgrade',id:1}).reason,'max')
 })
 test('a full city of 25 structures fits, round-trips and cannot duplicate or overlap',()=>{
-  const s=fresh()
-  for(const kind of ['mine','market','quarry','farm','warehouse','sawmill']){
-    while(s.city.buildings.filter(b=>b.kind===kind).length<rules.limit) {
-      let spot
-      for(let x=-7;x<=7&&!spot;x+=2)for(let y=-7;y<=7;y+=2)if(!placement(s.city,x,y)){spot={x,y};break}
-      assert.ok(spot)
-      advance(s,86400_000)
-      assert.ok(send(s,{type:'build',kind,...spot}).ok)
-      advance(s,100000)
-    }
-  }
+  const s=fullCity()
   assert.equal(s.city.buildings.length,25)
   assert.deepEqual(decode(encode(s,0),0).game,s)
   s.city.buildings[2].id=s.city.buildings[1].id
@@ -167,4 +158,28 @@ test('no changes on invalid time, recoverable write errors or incompatible store
   assert.throws(()=>saveGame(db,s,10,0),/quota/)
   assert.throws(()=>loadGame({getItem:()=>'{}'},10),/damaged/)
   assert.deepEqual(s,fresh())
+})
+
+test('never overwrite a future version even with a valid backup in the other slot',()=>{
+  const data = new Map()
+  const db = {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}
+  saveGame(db,fresh(),50,0)
+  data.set('medieval.mmo.01.b','{"version":3}')
+  assert.throws(()=>loadGame(db,50),/future/)
+  assert.throws(()=>saveGame(db,fresh(),60,1),/future/)
+  assert.equal(data.get('medieval.mmo.01.b'),'{"version":3}')
+})
+test('input length, queue duration, site overlaps and fake buildings are checked on import',()=>{
+  assert.throws(()=>decode(' '.repeat(131073),0))
+  const s=fresh()
+  assert.ok(send(s,mine).ok)
+  s.city.queue[0].end=1
+  assert.throws(()=>encode(s,0))
+  s.city.queue=[]
+  s.city.buildings[1].x=s.city.buildings[2].x
+  s.city.buildings[1].y=s.city.buildings[2].y
+  assert.throws(()=>encode(s,0))
+  const another=fresh()
+  another.city.buildings[2].kind='not-a-building'
+  assert.throws(()=>encode(another,0))
 })

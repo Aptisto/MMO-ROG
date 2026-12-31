@@ -5,12 +5,13 @@ import { loadGame, saveGame, slots, encode, decode } from './storage.ts'
 import { t } from './text/index.ts'
 import { project, unproject, clamp } from './engine/camera.ts'
 import { View, visibleBuildings } from './engine/view.ts'
-import { gestures } from './engine/input.ts'
+import { gestures, cameraButtons } from './engine/input.ts'
 import type { Site } from './world.ts'
 import { btn, get, mount } from './ui/hud.ts'
 import { goals, eta, qty, panelHTML, type Panel } from './ui/panels.ts'
 
 mount()
+cameraButtons(get('controls'))
 const field=get<HTMLCanvasElement>('field'), panel=get('panel')
 const view=new View(get('ground'),field,get('mini'))
 const cam=view.camera

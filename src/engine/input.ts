@@ -48,3 +48,31 @@ export function gestures(el:HTMLCanvasElement,cam:Camera,tap:(p:Point)=>void,hov
     change()
   },{passive:false})
 }
+
+// Chromium can consume the compatibility click immediately after a map fling.
+// Fixed camera controls have no scrolling gesture. Use the completed touch there,
+// retaining native clicks for mouse, keyboard and accessibility activation.
+export function cameraButtons(root:HTMLElement) {
+  let touch:{id:number,button:HTMLButtonElement,x:number,y:number}|undefined
+  let handled:HTMLButtonElement|undefined
+  root.addEventListener('pointerdown',e=>{
+    handled=undefined
+    const button=(e.target as Element).closest('button')
+    touch=e.pointerType==='touch'&&e.isPrimary&&button
+      ?{button,id:e.pointerId,x:e.clientX,y:e.clientY}:undefined
+  })
+  root.addEventListener('pointercancel',()=>touch=undefined)
+  root.addEventListener('pointerup',e=>{
+    const start=touch
+    touch=undefined
+    if(!start||e.pointerId!==start.id||Math.hypot(e.clientX-start.x,e.clientY-start.y)>10)return
+    handled=start.button
+    start.button.click()
+  })
+  root.addEventListener('click',e=>{
+    if(handled && e.detail>0 && handled.contains(e.target as Node)){
+      e.stopPropagation()
+      handled=undefined
+    }
+  })
+}

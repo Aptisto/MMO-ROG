@@ -134,7 +134,6 @@ try{
   await touch('touchEnd',[])
   await m.locator('#position').waitFor()
   assert.ok(await m.isHidden('#panel'))
-  await m.waitForTimeout(180)
   await m.tap('[data-act=home]')
   await m.waitForTimeout(500)
   console.log('afterHome',await m.textContent('#position'))

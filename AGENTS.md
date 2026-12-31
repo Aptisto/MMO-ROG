@@ -14,3 +14,10 @@ Independent medieval MMO strategy; no AZKAR data, credentials or infrastructure.
 - Prioritize fair play, no paid combat power, no paid random rewards. No images of humans or animals.
 - Test affected gameplay, economy, saves, mobile controls and performance; report actual results and limitations. Keep browser client deployable to GitHub Pages; server infrastructure separate.
 - Resume from last verified commit; maintain PROGRESS.md with checks and next action. No unrelated repository changes.
+
+## MEDIEVAL MMO · working agreement
+- Only Aptisto/MMO-ROG. Read PROGRESS.md, ARCHITECTURE.md, BALANCE.md and the current changes first. Keep instructions and skill attribution intact.
+- Use Node 24, TypeScript (erasable syntax), browser Canvas 2D and native controls. Game time enters the simulation explicitly in milliseconds. Never use DOM, network, randomness, local clocks or frame count for domain decisions.
+- Add a failing case before a rule change. Check invariants, saved jobs, migration and offline recovery. Test the built client on desktop and a landscape touch viewport, including actual input. Compare screenshots and record measurements with the conditions.
+- Maintain Russian copy in the locale, game numbers in configuration, and original art in the renderer. No person or animal imagery, including heraldry. Register licenses and don't add tracking, real payments or hosted dependencies.
+- For each playable milestone commit the tested source, changes to rules and checks, known issues and next step. Publish static client output only. Do not mark future MMO functions complete based on a local run.

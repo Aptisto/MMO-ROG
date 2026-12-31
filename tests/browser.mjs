@@ -38,7 +38,8 @@ async function warnings(p) {
 await mkdir('artifacts',{recursive:true})
 const shot=async(page,name)=>page.screenshot({path:'artifacts/'+name+'.jpg',quality:90})
 async function start(width,height,mobile=false){
-  const p=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1})
+  const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1})
+  const p=await context.newPage()
   p.setDefaultTimeout(5000)
   p.on('pageerror',e=>{errors.push(e.message);console.error(e)})
   p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})

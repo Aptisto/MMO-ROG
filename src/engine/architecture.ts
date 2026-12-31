@@ -1,4 +1,5 @@
 import type { Kind } from '../sim/model.ts'
+import { plant } from './nature.ts'
 import { type Brush, poly, rect, line, oval, shadow, diamond, at, random, surface, wash } from './paint.ts'
 
 const timber='#5c392a', amber='#db9149', cream='#f7e2b0'
@@ -46,7 +47,6 @@ function masonry(c:Brush,w:number,h:number,bright:boolean) {
   }
 }
 function box(c:Brush,x:number,y:number,w:number,d:number,h:number,palette=stone) {
-  diamond(c,palette[2],x,y,w)
   for(const side of [-1,1]) {
     const len=side<0?w:d
     face(c,x,y,side,()=>{
@@ -168,6 +168,10 @@ function castle(c:Brush,level:number) {
   shadow(c,22,10,160,79)
   poly(c,'#172a2652',-103,14,0,-46,119,-12,158,11,45,79,6,64)
   for(let i=0;i<4;i++) diamond(c,['#665744','#978062','#e2cda5','#baa47e'][i],0,6-i*2,126-2*i)
+  for(const side of [-1,1]){
+    for(let i=0;i<3;i++)plant(c,'fir',side*(69-i*17),-25-i*8,.74+i*.05,i)
+    plant(c,'oak',side*116,1,.55,0)
+  }
   wall(c,-103,0,1,103,23)
   wall(c,103,0,-1,103,23)
   tower(c,-94,0,13,48,31)
@@ -197,6 +201,11 @@ function castle(c:Brush,level:number) {
   tower(c,2,60,15,51,30)
   banner(c,1,29,11,24)
   banner(c,56,4,10,18)
+  for(let i=0;i<10;i++){
+    const x=38+i*8,y=67-x*.5
+    plant(c,'oak',x,y,.18+(i%3)*.06,i%3)
+    if(i>4)plant(c,'oak',-x,y,.29,i%3)
+  }
   if(level>=3){banner(c,-93,-24,9,18); banner(c,97,-24,9,18)}
 }
 
@@ -227,8 +236,7 @@ function farm(c:Brush) {
   field(c,-5,2,8)
   tower(c,-22,4,13,47,19)
   arch(c,-25,4,7,12,true)
-  line(c,timber,1.8,-52,7,0,33,33,16)
-  for(let i=0;i<=6;i++)rect(c,wood[1],-53+8.8*i,3+4.4*i,2,9)
+  fence(c,-51,9,5,1)
 }
 function logs(c:Brush,x:number,y:number,rows:number){
   shadow(c,x+6,y-2,24,10)
@@ -284,6 +292,58 @@ function tent(c:Brush,x:number,y:number,p:string[]){
   }
   for(let i=0;i<5;i++) oval(c,i%2?'#ffda40':'#a2bb35',x-4*i,y-9-i*2,2,2.3)
 }
+function fence(c:Brush,x:number,y:number,n:number,side:number) {
+  for(const a of [-8,-4]) {
+    line(c,'#65432e',2.5,x,y+a,x+side*n*9,y+a+n*4.5)
+    line(c,'#efc581',.8,x,y+a-1,x+side*n*9,y+a+n*4.5-1)
+  }
+  for(let j=0;j<=n;j++){
+    const u=x+side*j*9,v=y+4.5*j
+    rect(c,'#5d4030',u-1.2,v-11,2.4,11)
+    rect(c,'#c68648',u-1.4,v-11,1.3,10)
+    oval(c,'#fada9a',u,v-11,1.5,.9)
+  }
+}
+
+function yard(c:Brush,kind:Sprite){
+  const r=random(kind.length*78)
+  const field=kind==='farm', stone=kind==='quarry'||kind==='mine'
+  const color=stone?'#99866c':field?'#a69839':'#b59262'
+  diamond(c,color,0,0,65)
+  for(let i=0;i<120;i++){
+    const x=r()*130-65, y=(65-Math.abs(x))*(i%2?.5:-.5)
+    oval(c,color,x,y,3+r()*8,1+r()*4)
+  }
+  for(let i=0;i<190;i++) {
+    const x=r()*64-32,y=r()*64-32
+    oval(c,i%2?'#fce5abc0':'#51322255',x-y,(x+y)/2,r()*1.7+.3,.83)
+  }
+  if(field||kind==='warehouse')fence(c,-52,-5,4,1)
+  if(stone){
+    plant(c,'fir',-39,-7,.42,1)
+    plant(c,'fir',-49,-1,.29,0)
+    plant(c,'crag',-44,8,.27,2)
+  } else if (kind==='sawmill'){
+    plant(c,'fir',-38,-7,.56,1)
+    plant(c,'fir',-53,-1,.42,0)
+    plant(c,'fir',25,-14,.56,2)
+  } else {
+    plant(c,'oak',37,-10,.47,0)
+    plant(c,'oak',48,-4,.32,1)
+  }
+}
+function garden(c:Brush,kind:Sprite){
+  const r=random(kind.length*135)
+  if(kind==='market')fence(c,-62,0,3,1)
+  if(kind==='sawmill')fence(c,-57,2,5,1)
+  if(kind==='farm')fence(c,57,1,6,-1)
+  for(let i=0;i<11;i++){
+    const x=(i%2?-1:1)*(r()*28+34)
+    const y=(71-Math.abs(x))*.5
+    plant(c,'oak',x,y,r()*.12+.1,i%3)
+    for(let j=0;j<7;j++)oval(c,j%3?'#ffc746':'#fffed4',x+r()*12-6,y+r()*5,1,.75)
+  }
+}
 function works(c:Brush) {
   diamond(c,'#997759',0,2,66)
   diamond(c,'#cbab76',0,-2,61)
@@ -308,14 +368,7 @@ export function structure(kind:Sprite,level:number) {
   else {
     shadow(c,9,5,75,34)
     if(kind!=='works'){
-      diamond(c,'#6b6344',0,3,69)
-      diamond(c,'#c7a773',0,0,68)
-      diamond(c,kind==='farm'?'#9b9b40':'#b59161',0,0,63)
-      const r=random(673)
-      for(let j=0;j<98;j++){
-        const a=r()*60-30,b=r()*60-30
-        oval(c,j%2?'#fff5b640':'#5c432c47',a-b,(a+b)*.5,1+r()*2,1.1)
-      }
+      yard(c,kind)
     }
     switch(kind){
       case 'farm': farm(c); break
@@ -352,6 +405,7 @@ export function structure(kind:Sprite,level:number) {
         tower(c,0,-9,12,51,32)
         break
     }
+    if(kind!=='works') garden(c,kind)
     if(level>1) {
       rect(c,timber,43,-35,2,40)
       banner(c,44,-34,12,20)

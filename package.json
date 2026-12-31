@@ -11,7 +11,8 @@
     "check": "tsc --noEmit",
     "build": "node tools/build.mjs",
     "dev": "node tools/build.mjs --serve",
-    "browser": "node tests/browser.mjs"
+    "browser": "node tests/browser.mjs",
+    "audit:fair": "node tools/audit.mjs"
   },
   "devDependencies": {
     "esbuild": "0.27.3",

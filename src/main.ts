@@ -273,13 +273,26 @@ window.onkeydown=e=>{
 window.onkeyup=e=>keys.delete(e.code)
 window.onblur=()=>keys.clear()
 window.onresize=()=>{flight=undefined;view.resize()}
-window.onstorage=e=>{
-  if(e.key===null||slots.includes(e.key))warn(Error('stale'))
+function verifyWriter(){
+  if(!writable)return
+  try {
+    // Events queued by the page being replaced may arrive after a reload.
+    if(loadGame(localStorage,Date.now()).generation!==generation)warn(Error('stale'))
+  } catch(e) {warn(e)}
 }
-window.addEventListener('pagehide',()=>{if(!pausedAt){tick();persist()}})
-document.onvisibilitychange=()=>{
-  if(document.hidden){tick();persist();pausedAt=Date.now();keys.clear()}
-  else if(pausedAt){
+window.onstorage=e=>{
+  if(e.key===null||slots.includes(e.key))verifyWriter()
+}
+function suspend(){
+  if(pausedAt)return
+  tick()
+  persist()
+  pausedAt=Date.now()
+  keys.clear()
+}
+function resume(){
+  if(pausedAt){
+    verifyWriter()
     lastTick=Math.floor(performance.now())
     if(!stale)advance(game,clamp(Date.now()-pausedAt,0,rules.offlineMs))
     pausedAt=0
@@ -288,6 +301,9 @@ document.onvisibilitychange=()=>{
     persist()
   }
 }
+window.addEventListener('pagehide',suspend)
+window.addEventListener('pageshow',resume)
+document.onvisibilitychange=()=>document.hidden?suspend():resume()
 function frame(now:number){
   if(!pausedAt){
     tick()

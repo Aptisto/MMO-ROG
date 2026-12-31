@@ -93,7 +93,7 @@ export class View {
   terrain=new TerrainCache()
   back:Brush
   front:Brush
-  mini:Brush
+  mini:CanvasRenderingContext2D
   map=chart()
   ratio=1
   last=''

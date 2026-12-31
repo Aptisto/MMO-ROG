@@ -55,6 +55,10 @@ jobs:
         with:
           name: observations
           path: observations
+      - uses: actions/download-artifact@v7
+        with:
+          name: medieval-mmo
+          path: observations/build
       - name: Store browser observations
         run: |
           git config user.name "github-actions[bot]"

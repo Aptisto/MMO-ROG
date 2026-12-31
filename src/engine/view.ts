@@ -5,7 +5,7 @@ import { t } from '../text/index.ts'
 import { query, terrain, river, type Site } from '../world.ts'
 import { Camera, project, dx, dy } from './camera.ts'
 import { drawStructure, structure, flag, sails, type Sprite } from './architecture.ts'
-import { type Brush, poly, line, oval, rect, at, surface, diamond } from './paint.ts'
+import { type Brush, line, oval, rect, at, surface, diamond } from './paint.ts'
 import { TerrainCache } from './terrain.ts'
 import { plant } from './nature.ts'
 

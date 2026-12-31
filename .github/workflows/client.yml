@@ -34,7 +34,7 @@ jobs:
           name: medieval-mmo
           path: dist/index.html
   review:
-    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/dev/foundation'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev/foundation'
     needs: verify
     permissions:
       contents: write

@@ -1,5 +1,5 @@
 import type { Action, Placeable, Point, Kind } from './sim/model.ts'
-import { advance, execute, fresh, placement } from './sim/game.ts'
+import { advance, execute, fresh, placement, requirement } from './sim/game.ts'
 import { capacity, rates, resources, rules } from './sim/balance.ts'
 import { loadGame, saveGame, slots } from './storage.ts'
 import { t } from './text/index.ts'
@@ -44,6 +44,7 @@ function persist(){
 function open(name?:Panel) {
   const same=name===active, old=get('body')?.scrollTop??0
   active=name
+  if(!same)get('toast').hidden=true
   if(name!=='detail')view.selected=undefined
   if(!name){
     panel.hidden=true
@@ -88,9 +89,10 @@ function tick(){
     if(active && active!=='city')open(active)
     persist()
   }
-  if(now-lastSave>=12000) persist()
+  if(writable&&now-lastSave>=12000) persist()
   if(now-lastUI>=250){
     refresh()
+    if(view.plan)updatePlan()
     lastUI=now
   }
 }
@@ -129,7 +131,7 @@ function detail(id:number){
 }
 function updatePlan(){
   const p=view.plan!
-  const err=placement(game.city,p.x,p.y,p.id)
+  const err=placement(game.city,p.x,p.y,p.id)??(!p.id&&requirement(game.city,p.kind,1)||undefined)
   get('planTitle').textContent=t.buildings[p.kind]+' · '+p.x+', '+p.y
   get('reason').textContent=err?t.failure[err]:t.placement
   get('reason').classList.toggle('low',!!err)
@@ -306,7 +308,6 @@ window.addEventListener('pageshow',resume)
 document.onvisibilitychange=()=>document.hidden?suspend():resume()
 function frame(now:number){
   if(!pausedAt){
-    tick()
     if(flight){
       const f=flight,q=clamp((now-f.begin)/360,0,1),k=1-(1-q)**3
       cam.focus({x:f.from.x+(f.to.x-f.from.x)*k,y:f.from.y+(f.to.y-f.from.y)*k})
@@ -342,4 +343,5 @@ try {
   if(typeof prefs.reduced==='boolean')view.reduced=prefs.reduced
 } catch { /* Optional display preferences are independent of city data. */ }
 refresh()
+window.setInterval(()=>{if(!pausedAt)tick()},200)
 requestAnimationFrame(frame)

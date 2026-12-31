@@ -109,3 +109,62 @@ test('journal rotates backups, refuses stale writes and recovers a damaged slot'
   assert.ok(recovered.recovered)
   assert.equal(recovered.game.revision,0)
 })
+
+test('queue capacity, repeated upgrades, moving and renaming obey the same command boundary',()=>{
+  const s=fresh()
+  assert.equal(execute(s,{protocol:2,cityId:'capital',seq:1,action:mine}).reason,'protocol')
+  assert.equal(execute(s,{protocol:1,cityId:'elsewhere',seq:1,action:mine}).reason,'protocol')
+  assert.equal(send(s,{type:'rename',name:'<script>'}).reason,'invalidName')
+  assert.equal(send(s,{type:'move',id:2,x:3,y:-5}).reason,'occupied')
+  const before=structuredClone(s.city.stock)
+  assert.ok(send(s,{type:'move',id:2,x:6,y:6}).ok)
+  assert.deepEqual(s.city.stock,before)
+  assert.ok(send(s,mine).ok)
+  assert.ok(send(s,{...mine,x:-5,y:2,kind:'farm'}).ok)
+  assert.ok(send(s,{...mine,x:5,y:-5,kind:'quarry'}).ok)
+  assert.equal(send(s,{...mine,x:-6,y:-6}).reason,'fullQueue')
+  advance(s,3_600_000)
+  assert.ok(send(s,{type:'upgrade',id:1}).ok)
+  assert.equal(send(s,{type:'upgrade',id:1}).reason,'busy')
+  assert.equal(send(s,{type:'upgrade',id:2}).reason,'castleRequired')
+})
+test('all configured castle levels can be reached with ordinary production and storage',()=>{
+  const s=fresh()
+  assert.ok(send(s,mine).ok)
+  const storage=s.city.buildings.find(o=>o.kind==='warehouse')
+  for(let level=2;level<=rules.maxLevel;level++) {
+    for(const id of [1,storage.id]) {
+      advance(s,7*86400_000)
+      assert.ok(send(s,{type:'upgrade',id}).ok,'reachable upgrade '+id+' to '+level)
+      advance(s,s.city.queue[0].end-s.elapsed)
+      assert.equal(s.city.buildings.find(o=>o.id===id).level,level)
+    }
+  }
+  assert.equal(send(s,{type:'upgrade',id:1}).reason,'max')
+})
+test('a full city of 25 structures fits, round-trips and cannot duplicate or overlap',()=>{
+  const s=fresh()
+  for(const kind of ['mine','market','quarry','farm','warehouse','sawmill']){
+    while(s.city.buildings.filter(b=>b.kind===kind).length<rules.limit) {
+      let spot
+      for(let x=-7;x<=7&&!spot;x+=2)for(let y=-7;y<=7;y+=2)if(!placement(s.city,x,y)){spot={x,y};break}
+      assert.ok(spot)
+      advance(s,86400_000)
+      assert.ok(send(s,{type:'build',kind,...spot}).ok)
+      advance(s,100000)
+    }
+  }
+  assert.equal(s.city.buildings.length,25)
+  assert.deepEqual(decode(encode(s,0),0).game,s)
+  s.city.buildings[2].id=s.city.buildings[1].id
+  assert.throws(()=>encode(s,0))
+})
+test('no changes on invalid time, recoverable write errors or incompatible stored state',()=>{
+  const s=fresh()
+  for(const t of [-1,NaN,Infinity,.4])assert.throws(()=>advance(s,t))
+  assert.deepEqual(s,fresh())
+  const db={getItem:()=>null,setItem:()=>{throw Error('quota')}}
+  assert.throws(()=>saveGame(db,s,10,0),/quota/)
+  assert.throws(()=>loadGame({getItem:()=>'{}'},10),/damaged/)
+  assert.deepEqual(s,fresh())
+})

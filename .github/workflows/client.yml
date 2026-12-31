@@ -25,6 +25,9 @@ jobs:
       - run: npm run build
       - run: npx playwright install chromium --only-shell
       - run: npm run browser
+      - name: Check existing public client
+        if: github.ref == 'refs/heads/dev/foundation'
+        run: node tests/public.mjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -67,3 +70,49 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -m "Browser review of $GITHUB_SHA"
           git push origin HEAD:refs/heads/qa/0.1.0
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    concurrency:
+      group: medieval-pages
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@v7
+        with:
+          name: medieval-mmo
+          path: dist
+      - name: Publish only the verified client to the Pages source branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" == "$GITHUB_SHA" ]]
+          cp dist/index.html index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- index.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish MEDIEVAL MMO from $GITHUB_SHA"
+            git push origin HEAD:refs/heads/gh-pages
+          fi
+          url='https://aptisto.github.io/MMO-ROG/'
+          if curl -fsSL --max-time 15 "$url?sha=$GITHUB_SHA" | cmp -s - index.html; then exit 0; fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --jq .status
+      - name: Verify the served HTML against the artifact
+        run: |
+          for try in {1..30}; do
+            if curl -fsSL --max-time 10 "https://aptisto.github.io/MMO-ROG/?check=$GITHUB_SHA-$try" | cmp -s - dist/index.html; then
+              echo 'Verified https://aptisto.github.io/MMO-ROG/'
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1

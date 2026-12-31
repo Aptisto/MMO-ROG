@@ -21,3 +21,44 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
       - run: npm run check
+      - run: npm run build
+      - run: npx playwright install chromium --only-shell
+      - run: npm run browser
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: observations
+          path: artifacts/
+      - uses: actions/upload-artifact@v6
+        with:
+          name: medieval-mmo
+          path: dist/index.html
+  review:
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/dev/foundation'
+    needs: verify
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: Select dedicated evidence branch
+        run: |
+          if git ls-remote --exit-code origin refs/heads/qa/0.1.0; then
+            git fetch --depth=1 origin refs/heads/qa/0.1.0
+            git switch -c qa/0.1.0 FETCH_HEAD
+          else
+            git switch --orphan qa/0.1.0
+          fi
+      - uses: actions/download-artifact@v7
+        with:
+          name: observations
+          path: observations
+      - name: Store browser observations
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- observations
+          git diff --cached --quiet && exit 0
+          git commit -m "Browser review of $GITHUB_SHA"
+          git push origin HEAD:refs/heads/qa/0.1.0

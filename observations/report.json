@@ -1,39 +1,39 @@
 {
   "browser": "145.0.7632.6",
   "errors": [],
-  "start1440": 572,
+  "start1440": 545,
   "stationary": {
     "frames": 140,
     "duration": 2333,
     "fps": 60,
     "p95": 16.7,
     "worst": 16.8,
-    "heapMiB": 10
+    "heapMiB": 3.75
   },
-  "catalogMs": 96,
+  "catalogMs": 78,
   "worldPan": {
     "frames": 140,
-    "duration": 2400,
-    "fps": 58.3,
+    "duration": 2333,
+    "fps": 60,
     "p95": 16.7,
-    "worst": 49.9,
-    "heapMiB": 10
+    "worst": 16.8,
+    "heapMiB": 3.56
   },
   "cityPan": {
     "frames": 140,
-    "duration": 2517,
-    "fps": 55.6,
+    "duration": 2333,
+    "fps": 60,
     "p95": 16.8,
-    "worst": 83.4,
-    "heapMiB": 10
+    "worst": 16.8,
+    "heapMiB": 2.98
   },
-  "start844": 337,
+  "start844": 315,
   "touchPan": {
     "frames": 140,
-    "duration": 2367,
-    "fps": 59.2,
+    "duration": 2333,
+    "fps": 60,
     "p95": 16.8,
-    "worst": 33.4,
-    "heapMiB": 10
+    "worst": 16.8,
+    "heapMiB": 3.31
   }
 }

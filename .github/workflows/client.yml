@@ -28,6 +28,13 @@ jobs:
       - name: Check existing public client
         if: github.ref == 'refs/heads/dev/foundation'
         run: node tests/public.mjs
+      - name: Review source formatting
+        if: github.ref == 'refs/heads/dev/foundation'
+        run: |
+          npm install --ignore-scripts --save-dev --save-exact --no-fund --no-audit prettier@3.6.2
+          npx prettier --write src tests tools/*.mjs
+          mkdir -p artifacts/formatted
+          cp -R src tests tools package.json package-lock.json artifacts/formatted/
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -103,15 +110,20 @@ jobs:
             git commit -m "Publish MEDIEVAL MMO from $GITHUB_SHA"
             git push origin HEAD:refs/heads/gh-pages
           fi
-          url='https://aptisto.github.io/MMO-ROG/'
-          if curl -fsSL --max-time 15 "$url?sha=$GITHUB_SHA" | cmp -s - index.html; then exit 0; fi
-          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --jq .status
       - name: Verify the served HTML against the artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          for try in {1..30}; do
+          for try in {1..40}; do
             if curl -fsSL --max-time 10 "https://aptisto.github.io/MMO-ROG/?check=$GITHUB_SHA-$try" | cmp -s - dist/index.html; then
               echo 'Verified https://aptisto.github.io/MMO-ROG/'
               exit 0
+            fi
+            if [[ "$try" == 18 ]]; then
+              latest=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq .commit || true)
+              if [[ "$latest" != "$(git rev-parse HEAD)" ]]; then
+                gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --jq .status
+              fi
             fi
             sleep 5
           done

@@ -1,5 +1,5 @@
-import type { Action, Placeable, Point, Kind } from './sim/model.ts'
-import { advance, execute, fresh, placement, requirement } from './sim/game.ts'
+import type { Action, Placeable, Point, Kind, Resource } from './sim/model.ts'
+import { advance, execute, fresh, placement, requirement, quote } from './sim/game.ts'
 import { capacity, rates, resources, rules } from './sim/balance.ts'
 import { loadGame, saveGame, slots, encode, decode } from './storage.ts'
 import { t } from './text/index.ts'
@@ -8,7 +8,7 @@ import { View, visibleBuildings } from './engine/view.ts'
 import { gestures } from './engine/input.ts'
 import type { Site } from './world.ts'
 import { btn, get, mount } from './ui/hud.ts'
-import { goals, eta, panelHTML, type Panel } from './ui/panels.ts'
+import { goals, eta, qty, panelHTML, type Panel } from './ui/panels.ts'
 
 mount()
 const field=get<HTMLCanvasElement>('field'), panel=get('panel')
@@ -66,6 +66,16 @@ function refresh(){
     get('res-'+k).textContent=t.number(c.stock[k])
     get('rate-'+k).textContent=t.hourly(hour[k])
     get('res-'+k).classList.toggle('max',c.stock[k]===cap)
+    if(active==='economy'){
+      get<HTMLProgressElement>('capacity-'+k).value=c.stock[k]
+      get('total-'+k).textContent=t.number(c.stock[k])+' / '+t.number(cap)
+      get('limit-'+k).textContent=c.stock[k]===cap?t.storageFull:''
+    }
+  }
+  if(active==='build'||active==='detail'){
+    const enough=[...panel.querySelectorAll<HTMLElement>('.low[data-res]')].some(el=>
+      c.stock[el.dataset.res as Resource]>=Number(el.dataset.price))
+    if(enough)open(active)
   }
   const task=goals(game).find(g=>!g.done)
   get('goal').textContent=task?.text??t.done
@@ -152,6 +162,7 @@ function plan(kind:Placeable,id?:number){
   }
   open()
   view.plan={kind,id,x:p.x,y:p.y}
+  get('planCost').innerHTML=id?'':qty(quote(kind,1).cost)
   document.body.classList.add('planning')
   get('place').hidden=false
   updatePlan()

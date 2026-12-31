@@ -37,7 +37,7 @@ export function mount() {
     </div>
     <div id="position" class="plate" hidden></div>
     <section id="place" class="plate" hidden>
-      <div><b id="planTitle"></b><small id="reason"></small></div>
+      <div><b id="planTitle"></b><small id="reason"></small><div class="costs" id="planCost"></div></div>
       <button id="commit" data-act="confirm" class="primary"></button>${btn('cancel',t.cancel,'close','square')}
     </section>
     <aside id="panel" class="plate" hidden></aside>

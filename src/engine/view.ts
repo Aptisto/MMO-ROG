@@ -2,8 +2,8 @@ import type { Game, Building, Point, Placeable, City } from '../sim/model.ts'
 import { placement } from '../sim/game.ts'
 import { rules } from '../sim/balance.ts'
 import { t } from '../text/index.ts'
-import { query, terrain, river, type Site } from '../world.ts'
-import { Camera, project, dx, dy } from './camera.ts'
+import { query, terrain, river, townDistance, type Site } from '../world.ts'
+import { Camera, project, dx, dy, radius } from './camera.ts'
 import { drawStructure, structure, flag, sails, type Sprite } from './architecture.ts'
 import { type Brush, type Surface, htmlSurface, line, oval, rect, at, surface, diamond } from './paint.ts'
 import { TerrainCache } from './terrain.ts'
@@ -72,18 +72,20 @@ function marker(c:Brush,p:Site,z:number) {
   diamond(c,shade,p.x,p.y+5,w*.8)
 }
 const mapColors={plain:'#a9b264',forest:'#5c8148',water:'#3989a8',desert:'#e5b977',mountain:'#9b896b',snow:'#dce3da'}
-const miniSpan=4900
-function chart() {
+const localSpan=4900, globalSpan=radius*dx*4.15
+function chart(miniSpan:number) {
   const c=surface(288,288)
   for(let j=0;j<288;j++)for(let i=0;i<288;i++){
     const x=(i/288-.5)*miniSpan,y=(j/288-.5)*miniSpan
-    rect(c,mapColors[terrain(x,y)],i,j,1,1)
+    const shade=townDistance(x,y)>radius*dx*2?'#253e49':mapColors[terrain(x,y)]
+    rect(c,shade,i,j,1,1)
   }
-  for(const p of query(-2450,-2450,2450,2450)) {
+  for(const p of query(-miniSpan/2,-miniSpan/2,miniSpan/2,miniSpan/2)) {
     const x=144+288*p.x/miniSpan,y=144+288*p.y/miniSpan
     if(p.type==='fort'||p.type==='spire'){
-      diamond(c,'#442d25',x,y,9)
-      diamond(c,'#f3d996',x,y,6)
+      const size=miniSpan===localSpan?9:5
+      diamond(c,'#442d25',x,y,size)
+      diamond(c,'#f3d996',x,y,size*.65)
     }
   }
   return c.canvas
@@ -94,7 +96,11 @@ export class View {
   back:Brush
   front:Brush
   mini:CanvasRenderingContext2D
-  map=chart()
+  map=chart(localSpan)
+  atlas?:Surface
+  get miniSpan(){
+    return this.camera.z<.4||Math.hypot(this.camera.center.x,this.camera.center.y)>1750?globalSpan:localSpan
+  }
   ratio=1
   last=''
   picks:Pick[]=[]
@@ -126,12 +132,14 @@ export class View {
     })?.target
   }
   miniPoint(x:number,y:number) {
-    const b=this.mini.canvas.getBoundingClientRect()
+    const b=this.mini.canvas.getBoundingClientRect(),miniSpan=this.miniSpan
     return {x:((x-b.left)/b.width-.5)*miniSpan,y:((y-b.top)/b.height-.5)*miniSpan}
   }
   drawMap(){
     const c=this.mini,cam=this.camera
-    c.drawImage(this.map,0,0)
+    const miniSpan=this.miniSpan
+    if(miniSpan===globalSpan)this.atlas??=chart(globalSpan)
+    c.drawImage(miniSpan===globalSpan?this.atlas!:this.map,0,0)
     const w=288/miniSpan
     const x=144+cam.center.x*w, y=144+cam.center.y*w
     const a=cam.width*w/cam.z,b=cam.height*w/cam.z

@@ -238,8 +238,10 @@ export class TerrainCache {
     this.lastRegion=region
     const jobs:Tile[]=[]
     for(let j=ymin-1;j<=ymax+1;j++)for(let i=xmin-1;i<=xmax+1;i++) {
-      const k=key(i,j,lod)
-      if(!this.tiles.has(k))jobs.push({key:k,params:[i,j,lod],
+      const k=key(i,j,lod), ready=this.tiles.get(k)
+      // Protect the warm border during a return flight across LOD bands.
+      if(ready)this.insert(k,ready)
+      else jobs.push({key:k,params:[i,j,lod],
         distance:Math.hypot((i+.5)*size-center.x,(j+.5)*size-center.y)})
     }
     jobs.sort((a,b)=>a.distance-b.distance)
@@ -251,7 +253,8 @@ export class TerrainCache {
         if(!this.tiles.has(k))jobs.push({key:k,params:[i,j,level],distance:Infinity})
       }
     }
-    this.pending=jobs.slice(0,this.limit-visible-1)
+    const regionSize=(xmax-xmin+3)*(ymax-ymin+3)
+    this.pending=jobs.slice(0,Math.max(4,this.limit-regionSize-1))
     this.next()
   }
 }

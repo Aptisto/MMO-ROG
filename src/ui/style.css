@@ -203,3 +203,16 @@ progress::-moz-progress-bar{background:var(--gold)}
   .hasPanel header,.hasPanel #tasks,.hasPanel #atlas{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#planCost:not(:empty){margin-top:4px}
+#planCost .amount{font-size:13px}
+@media(min-width:1350px){
+  .hasPanel header{right:436px}
+  .hasPanel #goods{display:flex;flex-basis:620px}
+}
+@media(max-height:400px){
+  #place{bottom:6px}
+  #place small,#planCost:not(:empty){margin-top:0}
+  #planCost .amount .art{width:18px;height:18px}
+  #planCost .amount{font-size:12px}
+}

@@ -9,8 +9,8 @@ import { btn } from './hud.ts'
 
 export type Panel='city'|'settings'|'economy'|'tasks'|'queue'|'journal'|'build'|'detail'|'site'
 
-const qty=(stock:Stock,available?:Stock)=>resources.map(k=>stock[k]?
-  `<span class="amount ${available&&stock[k]>available[k]?'low':''}" title="${t.resources[k]}">${artResource[k]}${t.number(stock[k])}</span>`:'').join('')
+export const qty=(stock:Stock,available?:Stock)=>resources.map(k=>stock[k]?
+  `<span ${available?'data-res="'+k+'" data-price="'+stock[k]+'"':''} class="amount ${available&&stock[k]>available[k]?'low':''}" title="${t.resources[k]}">${artResource[k]}${t.number(stock[k])}</span>`:'').join('')
 const thumb=(kind:Kind)=>`<img class="thumb" src="${picture(kind)}" alt="">`
 const reason=(error?:Failure)=>error?`<p class="error">${t.failure[error]}</p>`:''
 const title=(b:Building)=>t.buildings[b.kind]+' · '+t.level(b.level)
@@ -98,8 +98,8 @@ export function panelHTML(panel:Panel,g:Game,view:View,site?:Site) {
       body=`<p class="line"><span>${t.storage}</span><b>${t.number(cap)}</b></p>`+
         resources.map(k=>`<div class="resource"><div class="line"><b>${artResource[k]}${t.resources[k]}</b>
         <span class="income">${t.hourly(hour[k])}</span></div>
-        <progress value="${c.stock[k]}" max="${cap}"></progress>
-        <div class="line"><span>${t.number(c.stock[k])} / ${t.number(cap)}</span>${c.stock[k]===cap?t.storageFull:''}</div></div>`).join('')+
+        <progress id="capacity-${k}" value="${c.stock[k]}" max="${cap}"></progress>
+        <div class="line"><span id="total-${k}">${t.number(c.stock[k])} / ${t.number(cap)}</span><span id="limit-${k}">${c.stock[k]===cap?t.storageFull:''}</span></div></div>`).join('')+
         `<p>${t.resourceTip}</p>`
       break
     case 'journal':

@@ -1,0 +1,49 @@
+name: Install engineering skills
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/install-agent-skills.yml'
+permissions:
+  contents: write
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch pinned public sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          git clone https://github.com/addyosmani/agent-skills.git "$tmp/addy"
+          git -C "$tmp/addy" checkout --detach 702dac3bb2282d8c88c003acb15070e21331cd08
+          git clone https://github.com/heydamir/unslop.git "$tmp/unslop"
+          git -C "$tmp/unslop" checkout --detach 86c7e48a902b3ebab404a79489efdf16ae068773
+          mkdir -p .agents/skills
+          python3 - "$tmp" <<'PY'
+          import pathlib, shutil, sys
+          root=pathlib.Path(sys.argv[1])
+          dest=pathlib.Path('.agents/skills')
+          skills=[p.parent for p in (root/'addy').rglob('SKILL.md') if '.git' not in p.parts]
+          unique={p.name:p for p in skills}
+          assert len(unique)==26, f'Expected 26 distinct skills, found {len(unique)}'
+          for name,p in unique.items():
+              shutil.copytree(p,dest/name,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.git'))
+          candidates=[p.parent for p in (root/'unslop').rglob('SKILL.md') if '.git' not in p.parts]
+          assert len(candidates)==1, candidates
+          shutil.copytree(candidates[0],dest/'unslop',dirs_exist_ok=True,ignore=shutil.ignore_patterns('.git'))
+          for name in ['addy','unslop']:
+              licenses=[p for p in (root/name).iterdir() if p.is_file() and p.name.lower().startswith(('license','copying','notice'))]
+              assert licenses, f'Missing license: {name}'
+              for p in licenses:
+                  shutil.copy2(p,dest/(name+'-'+p.name))
+          assert len(list(dest.glob('*/SKILL.md')))==27
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add .agents/skills
+          if ! git diff --cached --quiet; then
+            git commit -m "Vendor 26 engineering skills and Unslop with licenses"
+            git push
+          fi

@@ -28,13 +28,6 @@ jobs:
       - name: Check existing public client
         if: github.ref == 'refs/heads/dev/foundation'
         run: node tests/public.mjs
-      - name: Review source formatting
-        if: github.ref == 'refs/heads/dev/foundation'
-        run: |
-          npm install --ignore-scripts --save-dev --save-exact --no-fund --no-audit prettier@3.6.2
-          npx prettier --write src tests tools/*.mjs
-          mkdir -p artifacts/formatted
-          cp -R src tests tools package.json package-lock.json artifacts/formatted/
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -45,7 +38,7 @@ jobs:
           name: medieval-mmo
           path: dist/index.html
   review:
-    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/dev/foundation'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev/foundation'
     needs: verify
     permissions:
       contents: write

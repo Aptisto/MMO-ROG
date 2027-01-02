@@ -183,7 +183,7 @@ export class View {
       c = this.front,
       { width, height, z, center } = cam
     const key = [center.x, center.y, z].join(',')
-    if (this.last !== key) {
+    if (this.last !== key || this.terrain.updated) {
       this.terrain.draw(this.back, cam)
       this.drawMap()
       this.front.canvas.setAttribute('aria-label', t.playing + ' · ' + Math.round(z * 100) + '%')

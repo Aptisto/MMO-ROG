@@ -219,6 +219,8 @@ export class TerrainCache {
   active?: Tile
   limit = 84
   lastRegion = ''
+  updated = false
+  partial = new Set<string>()
   constructor() {
     if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return
     const url = URL.createObjectURL(new Blob([__LANDSCAPE__], { type: 'text/javascript' }))
@@ -228,12 +230,14 @@ export class TerrainCache {
         const tile = this.active!
         if (this.tiles.has(tile.key)) data.close()
         else this.insert(tile.key, data)
+        if (this.partial.has(tile.key)) this.updated = true
         this.active = undefined
         this.next()
       }
       this.worker.onerror = () => {
         this.worker?.terminate()
         this.worker = undefined
+        this.updated = true
       }
     } catch {
       /* A restrictive host may forbid blob workers. Visible tiles still render. */
@@ -261,7 +265,24 @@ export class TerrainCache {
       this.tiles.delete(oldest)
     }
   }
+  // A lower resolution image contains 2×2 or 4×4 more detailed children.
+  // Floor division also gives the correct parent west/north of the map origin.
+  parent(i: number, j: number, lod: number) {
+    for (let level = lod + 1; level <= 2; level++) {
+      const factor = 2 ** (level - lod)
+      const x = Math.floor(i / factor)
+      const y = Math.floor(j / factor)
+      const k = key(x, y, level)
+      const image = this.tiles.get(k)
+      if (!image) continue
+      this.insert(k, image)
+      const span = px / factor
+      return { image, u: (i - x * factor) * span, v: (j - y * factor) * span, span }
+    }
+  }
   draw(c: Brush, cam: Camera) {
+    this.updated = false
+    this.partial.clear()
     const { z, center, width, height } = cam
     const lod = z < 0.33 ? 2 : z < 0.7 ? 1 : 0
     const size = px * 2 ** lod
@@ -273,23 +294,28 @@ export class TerrainCache {
       ymin = Math.floor(top / size)
     const visible = (xmax - xmin + 1) * (ymax - ymin + 1)
     this.limit = Math.max(84, visible + 16)
+    const needed: Tile[] = []
     for (let j = ymin; j <= ymax; j++)
       for (let i = xmin; i <= xmax; i++) {
         const k = key(i, j, lod)
-        const image = this.tiles.get(k) ?? generate(i, j, lod)
-        this.insert(k, image)
-        const x = Math.round((i * size - left) * z),
-          y = Math.round((j * size - top) * z)
-        c.drawImage(
-          image,
-          x,
-          y,
-          Math.round(((i + 1) * size - left) * z) - x,
-          Math.round(((j + 1) * size - top) * z) - y
-        )
+        const x = Math.round((i * size - left) * z)
+        const y = Math.round((j * size - top) * z)
+        const w = Math.round(((i + 1) * size - left) * z) - x
+        const h = Math.round(((j + 1) * size - top) * z) - y
+        const ready = this.tiles.get(k)
+        const low = !ready && this.worker && this.parent(i, j, lod)
+        if (low) {
+          c.drawImage(low.image, low.u, low.v, low.span, low.span, x, y, w, h)
+          this.partial.add(k)
+          needed.push({ key: k, params: [i, j, lod], distance: 0 })
+        } else {
+          const image = ready ?? generate(i, j, lod)
+          this.insert(k, image)
+          c.drawImage(image, x, y, w, h)
+        }
       }
     const region = [xmin, xmax, ymin, ymax, lod].join(',')
-    if (!this.worker || this.lastRegion === region) return
+    if (!this.worker || (this.lastRegion === region && !needed.length)) return
     this.lastRegion = region
     const jobs: Tile[] = []
     for (let j = ymin - 1; j <= ymax + 1; j++)
@@ -298,7 +324,7 @@ export class TerrainCache {
           ready = this.tiles.get(k)
         // Protect the warm border during a return flight across LOD bands.
         if (ready) this.insert(k, ready)
-        else
+        else if (!this.partial.has(k))
           jobs.push({
             key: k,
             params: [i, j, lod],
@@ -317,7 +343,7 @@ export class TerrainCache {
           }
       }
     const regionSize = (xmax - xmin + 3) * (ymax - ymin + 3)
-    this.pending = jobs.slice(0, Math.max(4, this.limit - regionSize - 1))
+    this.pending = needed.concat(jobs.slice(0, Math.max(4, this.limit - regionSize - 1)))
     this.next()
   }
 }

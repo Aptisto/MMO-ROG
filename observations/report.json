@@ -1,57 +1,58 @@
 {
   "browser": "145.0.7632.6",
   "errors": [],
-  "start1440": 751,
+  "start1440": 707,
   "stationary": {
     "frames": 140,
     "duration": 2333,
     "fps": 60,
     "p95": 16.8,
     "worst": 16.8,
-    "heapMiB": 3.69
+    "heapMiB": 2.81
   },
-  "catalogMs": 160,
+  "catalogMs": 127,
+  "zoomToWorldMs": 694,
   "worldPan": {
     "frames": 140,
     "duration": 2333,
     "fps": 60,
     "p95": 16.7,
     "worst": 16.8,
-    "heapMiB": 3.13
+    "heapMiB": 3.96
   },
   "cityPan": {
     "frames": 140,
-    "duration": 2433,
-    "fps": 57.5,
-    "p95": 16.8,
-    "worst": 100,
-    "heapMiB": 4.18
+    "duration": 2333,
+    "fps": 60,
+    "p95": 16.7,
+    "worst": 16.8,
+    "heapMiB": 4.34
   },
-  "start844": 435,
+  "start844": 420,
   "touchPan": {
     "frames": 140,
     "duration": 2350,
     "fps": 59.6,
     "p95": 16.8,
-    "worst": 33.3,
-    "heapMiB": 3.64
+    "worst": 33.4,
+    "heapMiB": 3.76
   },
-  "start667": 364,
+  "start667": 365,
   "smallThrottledPan": {
     "frames": 105,
-    "duration": 3167,
-    "fps": 33.2,
-    "p95": 50,
-    "worst": 216.7,
-    "heapMiB": 3.54
+    "duration": 3350,
+    "fps": 31.3,
+    "p95": 33.4,
+    "worst": 200.1,
+    "heapMiB": 3.65
   },
-  "start1280": 691,
+  "start1280": 677,
   "fullCity": {
     "frames": 140,
     "duration": 2333,
     "fps": 60,
-    "p95": 16.8,
+    "p95": 16.7,
     "worst": 16.8,
-    "heapMiB": 3.44
+    "heapMiB": 3.52
   }
 }

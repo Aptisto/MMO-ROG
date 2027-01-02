@@ -1,0 +1,58 @@
+{
+  "browser": "145.0.7632.6",
+  "errors": [],
+  "start1440": 707,
+  "stationary": {
+    "frames": 140,
+    "duration": 2333,
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 16.8,
+    "heapMiB": 2.81
+  },
+  "catalogMs": 127,
+  "zoomToWorldMs": 694,
+  "worldPan": {
+    "frames": 140,
+    "duration": 2333,
+    "fps": 60,
+    "p95": 16.7,
+    "worst": 16.8,
+    "heapMiB": 3.96
+  },
+  "cityPan": {
+    "frames": 140,
+    "duration": 2333,
+    "fps": 60,
+    "p95": 16.7,
+    "worst": 16.8,
+    "heapMiB": 4.34
+  },
+  "start844": 420,
+  "touchPan": {
+    "frames": 140,
+    "duration": 2350,
+    "fps": 59.6,
+    "p95": 16.8,
+    "worst": 33.4,
+    "heapMiB": 3.76
+  },
+  "start667": 365,
+  "smallThrottledPan": {
+    "frames": 105,
+    "duration": 3350,
+    "fps": 31.3,
+    "p95": 33.4,
+    "worst": 200.1,
+    "heapMiB": 3.65
+  },
+  "start1280": 677,
+  "fullCity": {
+    "frames": 140,
+    "duration": 2333,
+    "fps": 60,
+    "p95": 16.7,
+    "worst": 16.8,
+    "heapMiB": 3.52
+  }
+}

@@ -1,7 +1,7 @@
 name: MEDIEVAL MMO
 on:
   push:
-    branches: [main, dev/foundation]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -25,9 +25,6 @@ jobs:
       - run: npm run build
       - run: npx playwright install chromium --only-shell
       - run: npm run browser
-      - name: Check existing public client
-        if: github.ref == 'refs/heads/dev/foundation'
-        run: node tests/public.mjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -37,40 +34,6 @@ jobs:
         with:
           name: medieval-mmo
           path: dist/index.html
-  review:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/dev/foundation'
-    needs: verify
-    permissions:
-      contents: write
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v6
-      - name: Select dedicated evidence branch
-        run: |
-          if git ls-remote --exit-code origin refs/heads/qa/0.1.0; then
-            git fetch --depth=1 origin refs/heads/qa/0.1.0
-            git switch -c qa/0.1.0 FETCH_HEAD
-          else
-            git switch --orphan qa/0.1.0
-          fi
-      - uses: actions/download-artifact@v7
-        with:
-          name: observations
-          path: observations
-      - uses: actions/download-artifact@v7
-        if: needs.verify.result == 'success'
-        with:
-          name: medieval-mmo
-          path: observations/build
-      - name: Store browser observations
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- observations
-          git diff --cached --quiet && exit 0
-          git commit -m "Browser review of $GITHUB_SHA"
-          git push origin HEAD:refs/heads/qa/0.1.0
   publish:
     needs: verify
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -122,3 +85,22 @@ jobs:
             sleep 5
           done
           exit 1
+  public-playtest:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/download-artifact@v7
+        with:
+          name: medieval-mmo
+          path: dist
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install chromium --only-shell
+      - run: node tests/public.mjs --match
